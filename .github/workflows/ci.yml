@@ -33,4 +33,7 @@ jobs:
           npm run build
           npx vitest run
       - name: Rust tests
-        run: cargo test --workspace
+        # The desktop app bundles the CLI, so it must exist before the app crate builds.
+        run: |
+          cargo build --release -p padpilot-cli
+          cargo test --workspace
