@@ -1,0 +1,59 @@
+name: Release
+
+# Push a tag like v0.1.0 (or run by hand) to build the installers and attach them to a draft release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest   # NSIS installer (.exe)
+          - os: ubuntu-22.04     # .deb and .AppImage
+          - os: macos-latest     # Apple Silicon .dmg (unsigned)
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install frontend packages
+        working-directory: app
+        run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: Padpilot ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseBody: Installers for Windows, Linux and macOS. The `padpilot` CLI is installed alongside the app.
+          releaseDraft: true
+          prerelease: false
+      - name: Standalone CLI
+        shell: bash
+        run: |
+          exe=padpilot; [ "$RUNNER_OS" = "Windows" ] && exe=padpilot.exe
+          name="padpilot-cli-$(echo "$RUNNER_OS" | tr A-Z a-z)-$(uname -m)"
+          mkdir -p "$name" && cp "target/release/$exe" "$name/" && cp LICENSE "$name/"
+          if [ "$RUNNER_OS" = "Windows" ]; then 7z a "$name.zip" "$name" >/dev/null; f="$name.zip"; else tar czf "$name.tar.gz" "$name"; f="$name.tar.gz"; fi
+          tag="${GITHUB_REF_NAME}"; [ "$GITHUB_REF_TYPE" = "tag" ] || tag="v$(node -p "require('./app/package.json').version")"
+          gh release upload "$tag" "$f" --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,77 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: grid;
+  place-items: center;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: #e7ecf5;
+}
+.stage.no-cursor { cursor: none; }
+.picture {
+  width: 100vw;
+  height: 100vh;
+  object-fit: contain;
+  display: block;
+}
+.notice {
+  position: absolute;
+  text-align: center;
+  max-width: 36rem;
+  padding: 2rem;
+}
+.notice-title {
+  font-family: Bahnschrift, "Segoe UI", sans-serif;
+  font-stretch: semi-condensed;
+  font-size: 2rem;
+  margin: 0 0 0.5rem;
+}
+.notice-detail { color: #9fb0cc; margin: 0 0 1rem; }
+.notice-keys { color: #6d7f9e; font-size: 0.85rem; margin-top: 2rem; }
+.notice-btn, .passcode button {
+  font: inherit;
+  font-weight: 600;
+  background: #4fa8ff;
+  color: #07111f;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.7rem 1.6rem;
+  cursor: pointer;
+}
+.notice-btn:focus-visible, .passcode button:focus-visible, .passcode input:focus-visible { outline: 3px solid #e7ecf5; outline-offset: 3px; }
+.passcode {
+  position: absolute;
+  display: grid;
+  gap: 0.8rem;
+  background: #18223a;
+  border: 1px solid #2a3858;
+  padding: 1.6rem 2rem;
+  border-radius: 14px;
+  justify-items: center;
+}
+.passcode input {
+  font: 600 2rem Bahnschrift, sans-serif;
+  letter-spacing: 0.6em;
+  width: 7.5ch;
+  text-align: center;
+  background: #10182a;
+  color: inherit;
+  border: 1px solid #2a3858;
+  border-radius: 8px;
+  padding: 0.3rem 0 0.3rem 0.6em;
+}
+.hud {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 1rem;
+  background: rgba(16, 24, 42, 0.82);
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+.hud dt { color: #9fb0cc; }
+.hud dd { margin: 0; font-variant-numeric: tabular-nums; }

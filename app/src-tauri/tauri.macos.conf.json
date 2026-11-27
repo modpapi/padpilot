@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "targets": ["dmg"],
+    "resources": { "../../target/release/padpilot": "padpilot" }
+  }
+}
