@@ -3,5 +3,6 @@
   "identifier": "default",
   "description": "The app's own pages",
   "windows": ["main", "player"],
-  "permissions": ["core:default", "core:window:allow-set-fullscreen", "core:window:allow-is-fullscreen", "core:window:allow-close", "core:window:allow-set-focus"]
+  "permissions": ["core:default", "core:window:allow-set-fullscreen", "core:window:allow-is-fullscreen", "core:window:allow-close", "core:window:allow-set-focus", "core:window:allow-set-theme"]
 }
+

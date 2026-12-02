@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { ImageOff } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Loader2 } from "lucide-react";
 import { apiInfo } from "@/lib/api";
 
-/** What an agent sees: the stream's picture through GET /v1/frame, refreshed while it runs. */
-export function LivePreview({ active, everyMs = 1500 }: { active: boolean; everyMs?: number }) {
+/**
+ * The stage: what an agent sees through GET /v1/frame, refreshed while the stream runs.
+ * `idle` fills it when nothing streams; `children` sit on top of the picture.
+ */
+export function LivePreview({ active, everyMs = 1500, idle, children }: { active: boolean; everyMs?: number; idle?: ReactNode; children?: ReactNode }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [age, setAge] = useState<string>("");
   const last = useRef<string | null>(null);
 
   useEffect(() => {
@@ -23,7 +25,6 @@ export function LivePreview({ active, everyMs = 1500 }: { active: boolean; every
         if (last.current) URL.revokeObjectURL(last.current);
         last.current = u;
         setUrl(u);
-        setAge(new Date().toLocaleTimeString());
       } catch {
         /* the next tick tries again */
       }
@@ -37,18 +38,17 @@ export function LivePreview({ active, everyMs = 1500 }: { active: boolean; every
   }, [active, everyMs]);
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-xl border bg-black">
-      {url ? (
-        <>
-          <img src={url} alt="The console's picture now" className="size-full object-contain" />
-          <span className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-0.5 text-xs text-white/80 tabular-nums">{age}</span>
-        </>
+    <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
+      {!active ? (
+        idle
+      ) : url ? (
+        <img src={url} alt="The console's picture now" className="size-full object-contain" />
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
-          <ImageOff className="size-6" />
-          <span className="text-sm">{active ? "Waiting for the first picture" : "The picture shows here while streaming"}</span>
+        <div className="flex size-full items-center justify-center gap-2 text-sm text-white/70">
+          <Loader2 className="size-4 animate-spin motion-reduce:hidden" /> Waiting for the first picture
         </div>
       )}
+      {children}
     </div>
   );
 }

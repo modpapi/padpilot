@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Download, RefreshCw, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/page-header";
+import { StatTile, Tile } from "@/components/tile";
 import { cn } from "@/lib/utils";
 import { explain, get, post } from "@/lib/api";
 
@@ -20,8 +19,8 @@ const NAMES: Record<string, string> = {
 };
 
 const LOOK = {
-  ok: { icon: CheckCircle2, cls: "text-success", word: "Fine" },
-  warn: { icon: AlertTriangle, cls: "text-warning", word: "Check" },
+  ok: { icon: CheckCircle2, cls: "text-success-text", word: "Fine" },
+  warn: { icon: AlertTriangle, cls: "text-warning-text", word: "Check" },
   error: { icon: XCircle, cls: "text-destructive", word: "Fix" },
 } as const;
 
@@ -70,15 +69,15 @@ export function Doctor() {
       </PageHeader>
 
       {d && (
-        <div className="mb-4 flex gap-2">
-          <Badge variant="outline" className="border-success/40 text-success">{counts.ok} fine</Badge>
-          {counts.warn > 0 && <Badge variant="outline" className="border-warning/40 text-warning">{counts.warn} to check</Badge>}
-          {counts.error > 0 && <Badge variant="outline" className="border-destructive/50 text-destructive">{counts.error} to fix</Badge>}
+        <div className="mb-4 grid grid-cols-3 gap-4">
+          <StatTile label="Fine" value={counts.ok} tone="ok" />
+          <StatTile label="To check" value={counts.warn} tone="warn" />
+          <StatTile label="To fix" value={counts.error} tone="bad" />
         </div>
       )}
 
-      <Card className="py-2">
-        <CardContent className="divide-y">
+      <Tile className="gap-0 py-2">
+        <div className="divide-y">
           {!d &&
             [0, 1, 2, 3].map((i) => (
               <div key={i} className="py-4">
@@ -88,9 +87,9 @@ export function Doctor() {
           {checks.map((c) => {
             const look = LOOK[c.level as keyof typeof LOOK] ?? LOOK.warn;
             return (
-              <div key={c.id} className="grid grid-cols-[28px_1fr_auto] items-start gap-3 py-4">
+              <div key={c.id} className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-3 py-4">
                 <look.icon className={cn("mt-0.5 size-5", look.cls)} aria-label={look.word} />
-                <div>
+                <div className="min-w-0 break-words">
                   <h2 className="font-medium">{NAMES[c.id] ?? c.id}</h2>
                   <p className="text-sm text-muted-foreground">{c.message}</p>
                   {c.fix && c.fix !== "install" && <p className="mt-1 text-sm">{c.fix}</p>}
@@ -111,8 +110,8 @@ export function Doctor() {
               </div>
             );
           })}
-        </CardContent>
-      </Card>
+        </div>
+      </Tile>
     </div>
   );
 }

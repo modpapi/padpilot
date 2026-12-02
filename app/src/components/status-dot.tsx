@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type Tone = "ok" | "warn" | "bad" | "busy" | "idle";
+export type Tone = "ok" | "warn" | "bad" | "busy" | "idle" | "live";
 
 const TONE: Record<Tone, string> = {
   ok: "bg-success",
@@ -8,6 +8,7 @@ const TONE: Record<Tone, string> = {
   bad: "bg-destructive",
   busy: "bg-primary",
   idle: "bg-muted-foreground/40",
+  live: "bg-brand-2",
 };
 
 export function StatusDot({ tone, pulse, className }: { tone: Tone; pulse?: boolean; className?: string }) {

@@ -14,7 +14,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         window.setTimeout(() => setDone(false), 1500);
       }}
     >
-      {done ? <Check className="text-success" /> : <Copy />}
+      {done ? <Check className="text-success-text" /> : <Copy />}
       {done ? "Copied" : label}
     </Button>
   );
@@ -22,12 +22,12 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 
 export function CodeBlock({ title, code }: { title: string; code: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border bg-[#090e1b]">
-      <div className="flex items-center justify-between border-b px-4 py-1.5">
-        <span className="text-sm text-muted-foreground">{title}</span>
+    <div className="overflow-hidden rounded-lg border bg-muted">
+      <div className="flex items-center justify-between border-b py-1 pl-4 pr-1">
+        <span className="label-caps">{title}</span>
         <CopyButton text={code} />
       </div>
-      <pre className="overflow-x-auto px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground/90">
+      <pre className="overflow-x-auto px-4 py-3 font-mono text-sm leading-relaxed">
         <code>{code}</code>
       </pre>
     </div>
