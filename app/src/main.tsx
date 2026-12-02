@@ -1,11 +1,12 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Bot, Gamepad2, MonitorCog, Puzzle, Stethoscope } from "lucide-react";
+import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { StatusDot } from "@/components/status-dot";
+import { StatusDot, type Tone } from "@/components/status-dot";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
-import { useStatus } from "@/lib/useStatus";
+import { useStatus, type StatusHook } from "@/lib/useStatus";
 import { Home } from "@/screens/Home";
 import { Setup } from "@/screens/Setup";
 import { Mods } from "@/screens/Mods";
@@ -14,68 +15,65 @@ import { Doctor } from "@/screens/Doctor";
 import "./index.css";
 
 const SCREENS = [
-  { id: "home", label: "Play", icon: Gamepad2 },
-  { id: "setup", label: "Host setup", icon: MonitorCog },
-  { id: "mods", label: "Mods", icon: Puzzle },
-  { id: "agents", label: "Agents & API", icon: Bot },
-  { id: "doctor", label: "Doctor", icon: Stethoscope },
+  { id: "home", label: "Play" },
+  { id: "setup", label: "Host setup" },
+  { id: "mods", label: "Mods" },
+  { id: "agents", label: "Agents & API" },
+  { id: "doctor", label: "Doctor" },
 ] as const;
 export type ScreenId = (typeof SCREENS)[number]["id"];
+
+/** The whole host in one line: the worst thing that is true wins. */
+function summary(st: StatusHook): { tone: Tone; pulse?: boolean; text: string } {
+  const s = st.status;
+  const u = s?.app?.unattended;
+  if (!s) return { tone: st.error ? "bad" : "idle", text: st.error ? "App not answering" : "Starting" };
+  if (!s.engine?.up) return { tone: "bad", text: "Engine not running" };
+  if (u?.enabled && u.stage === "backoff") return { tone: "warn", text: "Retrying" };
+  if (s.session?.host) return { tone: "live", pulse: true, text: `Live from ${s.session.host}` };
+  if (u?.enabled) return { tone: "busy", text: "Bringing the stream up" };
+  return { tone: "idle", text: "Not streaming" };
+}
 
 function App() {
   const [screen, setScreen] = useState<ScreenId>("home");
   const st = useStatus();
-  const s = st.status;
-  const engineUp = !!s?.engine?.up;
-  const streaming = !!s?.session?.host;
-  const u = s?.app?.unattended;
+  const sum = summary(st);
 
   return (
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
     <TooltipProvider delayDuration={300}>
-      <div className="grid h-full grid-cols-[232px_1fr] max-[860px]:grid-cols-1">
-        <aside className="flex flex-col gap-1 border-r border-sidebar-border bg-sidebar px-3 py-4 max-[860px]:hidden">
-          <div className="mb-5 flex items-center gap-2.5 px-2">
+      <div className="grid h-full grid-rows-[auto_1fr]">
+        <header className="flex h-16 items-center gap-6 border-b bg-card px-6 max-[700px]:gap-3 max-[700px]:px-3">
+          <div className="flex items-center gap-2.5">
             <img src="/icon.png" alt="" className="size-8 rounded-lg" />
-            <div className="leading-tight">
-              <div className="font-heading text-[15px] font-semibold tracking-tight text-foreground">Padpilot</div>
-              <div className="text-xs text-muted-foreground">v{st.info?.version ?? "…"}</div>
-            </div>
+            <span className="text-lg font-semibold tracking-tight max-[860px]:hidden">Padpilot</span>
           </div>
-          <nav aria-label="Screens" className="flex flex-col gap-0.5">
-            {SCREENS.map(({ id, label, icon: Icon }) => (
+          <nav aria-label="Screens" className="flex min-w-0 items-center gap-1 overflow-x-auto p-1">
+            {SCREENS.map(({ id, label }) => (
               <button
                 key={id}
                 onClick={() => setScreen(id)}
                 aria-current={screen === id ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                  screen === id && "bg-sidebar-accent font-medium text-sidebar-accent-foreground",
+                  "h-11 shrink-0 rounded-lg px-4 text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-[700px]:px-3",
+                  screen === id && "bg-primary/10 font-medium text-primary-text hover:bg-primary/10 hover:text-primary-text",
                 )}
               >
-                <Icon className={cn("size-4", screen === id && "text-primary")} />
                 {label}
               </button>
             ))}
           </nav>
-          <div className="mt-auto space-y-2 rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3 text-xs">
-            <div className="flex items-center gap-2">
-              <StatusDot tone={engineUp ? "ok" : "bad"} />
-              <span className="text-muted-foreground">{engineUp ? `Engine ${s.engine.version}` : "Engine not running"}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <StatusDot tone={streaming ? "ok" : "idle"} pulse={streaming} />
-              <span className="text-muted-foreground">{streaming ? `Streaming ${s.session.host}` : "Not streaming"}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <StatusDot tone={u?.enabled ? (u.stage === "backoff" ? "warn" : "ok") : "idle"} />
-              <span className="text-muted-foreground">{u?.enabled ? "Unattended on" : "Unattended off"}</span>
-            </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2 text-sm text-muted-foreground" role="status" title={st.info ? `Padpilot ${st.info.version}` : undefined}>
+            <StatusDot tone={sum.tone} pulse={sum.pulse} />
+            <span className="max-[1000px]:sr-only">{sum.text}</span>
           </div>
-        </aside>
+          <ThemeToggle />
+        </header>
 
         <main className="overflow-y-auto">
-          <div className="mx-auto max-w-[1080px] px-8 py-8 max-[860px]:px-4">
-            {st.error && !s && <div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{st.error}</div>}
+          <div className="mx-auto max-w-[1120px] px-8 py-8 max-[860px]:p-4">
+            {st.error && !st.status && <div role="alert" className="mb-4 rounded-lg bg-destructive/10 px-4 py-3 text-destructive">{st.error}</div>}
             {screen === "home" && <Home st={st} go={setScreen} />}
             {screen === "setup" && <Setup st={st} />}
             {screen === "mods" && <Mods st={st} />}
@@ -86,6 +84,7 @@ function App() {
       </div>
       <Toaster position="bottom-right" richColors />
     </TooltipProvider>
+    </ThemeProvider>
   );
 }
 

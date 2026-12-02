@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Eye, EyeOff, KeyRound, Link2, FileJson } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeBlock, CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
+import { Tile } from "@/components/tile";
 import { ago, describe, type StatusHook } from "@/lib/useStatus";
 
 export function Agents({ st }: { st: StatusHook }) {
@@ -31,77 +31,78 @@ export function Agents({ st }: { st: StatusHook }) {
   ].join("\n");
 
   const facts = [
-    { icon: Link2, k: "API", v: info.api, copy: info.api, note: "This PC only. GET /v1 lists every route." },
-    { icon: KeyRound, k: "Token", v: reveal ? info.token : "•".repeat(16), copy: info.token, note: "Send as Authorization: Bearer …" },
-    { icon: FileJson, k: "Config", v: info.config, copy: info.config, note: "The CLI reads the token from here." },
+    { k: "API", v: info.api, copy: info.api, note: "This PC only. GET /v1 lists every route." },
+    { k: "Token", v: reveal ? info.token : "•".repeat(16), copy: info.token, note: "Send as Authorization: Bearer …" },
+    { k: "Config", v: info.config, copy: info.config, note: "The CLI reads the token from here." },
   ];
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader title="Agents & API">
         Scripts and AI agents on this PC can do everything the app does: start the stream, look at the picture, press buttons, run macros, manage displays and
         mods. The loop is look (frame), act (press or input), look again.
       </PageHeader>
 
-      <Card>
-        <CardContent className="divide-y">
-          {facts.map(({ icon: Icon, k, v, copy, note }) => (
-            <div key={k} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-              <Icon className="size-4 shrink-0 text-primary" />
-              <div className="w-16 shrink-0 text-sm text-muted-foreground">{k}</div>
+      <div className="grid grid-cols-12 items-start gap-4">
+      <Tile title="Connection" className="col-span-5 max-[900px]:col-span-12">
+        <dl className="divide-y">
+          {facts.map(({ k, v, copy, note }) => (
+            <div key={k} className="flex items-center gap-2 py-3 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1">
-                <code className="block truncate font-mono text-sm">{v}</code>
-                <span className="text-xs text-muted-foreground">{note}</span>
+                <dt className="label-caps">{k}</dt>
+                <dd>
+                  <code className="block truncate font-mono text-sm" title={k === "Token" ? undefined : v}>{v}</code>
+                  <span className="text-sm text-muted-foreground">{note}</span>
+                </dd>
               </div>
               {k === "Token" && (
-                <Button variant="ghost" size="sm" onClick={() => setReveal((r) => !r)}>
-                  {reveal ? <EyeOff /> : <Eye />} {reveal ? "Hide" : "Show"}
+                <Button variant="ghost" size="icon-sm" onClick={() => setReveal((r) => !r)} aria-label={reveal ? "Hide the token" : "Show the token"} aria-pressed={reveal}>
+                  {reveal ? <EyeOff /> : <Eye />}
                 </Button>
               )}
               <CopyButton text={copy} />
             </div>
           ))}
-        </CardContent>
-      </Card>
+        </dl>
+      </Tile>
 
+      <Tile title="Connect an agent" className="col-span-7 max-[900px]:col-span-12">
       <Tabs defaultValue="mcp">
         <TabsList>
           <TabsTrigger value="mcp">MCP</TabsTrigger>
           <TabsTrigger value="cli">Command line</TabsTrigger>
           <TabsTrigger value="http">HTTP</TabsTrigger>
         </TabsList>
-        <TabsContent value="mcp" className="mt-3">
+        <TabsContent value="mcp" className="mt-2">
           <CodeBlock title={info.padpilot ? "Claude Code, Claude Desktop or any MCP client" : "Claude Code, Claude Desktop or any MCP client (padpilot.exe not found next to the app)"} code={mcp} />
         </TabsContent>
-        <TabsContent value="cli" className="mt-3">
+        <TabsContent value="cli" className="mt-2">
           <CodeBlock title="padpilot: every command answers JSON with --json" code={cli} />
         </TabsContent>
-        <TabsContent value="http" className="mt-3">
+        <TabsContent value="http" className="mt-2">
           <CodeBlock title="Plain HTTP" code={curl} />
         </TabsContent>
       </Tabs>
+      </Tile>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading text-lg">Live events</CardTitle>
-          <CardDescription>GET /v1/events?since=… returns these to agents.</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Tile title="Live events" className="col-span-12">
+          <p className="-mt-3 text-sm text-muted-foreground">GET /v1/events?since=… returns these to agents.</p>
+          {st.events.length === 0 && <p className="text-muted-foreground">Nothing has happened yet.</p>}
           <ScrollArea className="h-64 pr-3">
             <ul className="divide-y">
               {st.events.slice(0, 80).map((e) => (
                 <li key={e.seq} className="flex items-center justify-between gap-4 py-2 text-sm">
-                  <span>
+                  <span className="min-w-0 break-words">
                     <span className="mr-2 font-mono text-xs text-muted-foreground">#{e.seq}</span>
                     {describe(e)}
                   </span>
-                  <time className="shrink-0 text-xs text-muted-foreground">{ago(e.at_ms)}</time>
+                  <time className="shrink-0 text-sm tabular-nums text-muted-foreground">{ago(e.at_ms)}</time>
                 </li>
               ))}
             </ul>
           </ScrollArea>
-        </CardContent>
-      </Card>
+      </Tile>
+      </div>
     </div>
   );
 }
